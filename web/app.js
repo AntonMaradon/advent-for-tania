@@ -5,8 +5,8 @@
   const key = params.get('k') || store.get('advent-key') || '';
   if (params.get('k')) store.set('advent-key', key);
   const now = params.get('now'); // працює лише якщо на сервері ALLOW_TIME_TRAVEL=1
-  const OPENED = 'advent-opened';
-  let opened = new Set(JSON.parse(store.get(OPENED) || '[]'));
+  const OPENED = 'garland-only-v2';
+  let opened = new Set((window.ADVENT_BTNSW || window.ADVENT_BRKX || window.ADVENT_ATTSW) ? [] : JSON.parse(store.get(OPENED) || '[]'));
   let data = null;
 
   const fmtDate = d => new Date(d + 'T12:00:00Z').toLocaleDateString('uk-UA', { day: 'numeric', month: 'long', timeZone: 'UTC' });
@@ -22,15 +22,18 @@
     if (!res.ok) throw new Error('bad');
     return (data = await res.json());
   }
-  function artUrl(day) {
-    if (!day.secret || !day.secret.art) return null;
-    if (window.DEMO) return window.DEMO.art(day.n);
+  // part: 'bg' | 'gift' | 'decor' для ілюстрацій зі спрайтів
+  function artUrl(day, part) {
+    const a = day.secret && day.secret.art; if (!a) return null;
+    if (part && typeof a !== 'object') return null;
+    if (window.DEMO) { const d = window.DEMO.art(day.n); return part ? d && d[part] : (typeof d === 'string' ? d : null); }
     const q = new URLSearchParams({ k: key }); if (now) q.set('now', now);
-    return day.secret.art + '&' + q;
+    const u = part ? a[part] : (typeof a === 'string' ? a : null);
+    return u ? u + '&' + q : null;
   }
 
   window.ADVENT = {
-    load, artUrl, fmtDate, inDays, daysBetween,
+    load, artUrl, isLayered: day => !!(day.secret && day.secret.art && typeof day.secret.art === 'object'), fmtDate, inDays, daysBetween,
     get data() { return data; },
     isOpened: n => opened.has(n),
     markOpened(n) { opened.add(n); store.set(OPENED, JSON.stringify([...opened])); },
