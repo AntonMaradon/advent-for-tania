@@ -1,12 +1,8 @@
-const token=location.hash.slice(1);
 const msg=s=>{const p=document.createElement('p');p.style='margin:32vh auto;max-width:440px;padding:24px;text-align:center;font:23px/1.5 Georgia';p.textContent=s;document.body.replaceChildren(p)};
 async function get(){
- if(!/^[a-f0-9]{64}$/.test(token))throw Error('access');
- const k=await crypto.subtle.importKey('raw',Uint8Array.from(token.match(/../g),s=>parseInt(s,16)),'AES-GCM',false,['decrypt']);
- const r=await fetch('./today.bin?v='+crypto.randomUUID(),{cache:'no-store'});
+ const r=await fetch('./today.json?v='+crypto.randomUUID(),{cache:'no-store'});
  if(!r.ok)throw Error('network');
- const b=new Uint8Array(await r.arrayBuffer());
- return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},k,b.slice(12))));
+ return r.json();
 }
 try{
  const {today,day,art,focus,teasers}=await get();
@@ -24,4 +20,4 @@ try{
  const url=URL.createObjectURL(new Blob([src],{type:'text/javascript'}));
  try{await import(url)}finally{URL.revokeObjectURL(url)}
  }
-}catch(e){msg(e.name==='OperationError'||e.message==='access'?'Відкрий повне посилання на гірлянду.':'Не вдалося завантажити гірлянду. Онови сторінку.')}
+}catch(e){msg('Не вдалося завантажити гірлянду. Онови сторінку.')}
